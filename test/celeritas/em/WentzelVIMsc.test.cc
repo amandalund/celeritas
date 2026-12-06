@@ -4,12 +4,18 @@
 //---------------------------------------------------------------------------//
 //! \file celeritas/em/WentzelVIMsc.test.cc
 //---------------------------------------------------------------------------//
+#include <algorithm>
+#include <cmath>
+
 #include "corecel/Constants.hh"
+#include "corecel/cont/Range.hh"
+#include "corecel/math/Algorithms.hh"
 #include "celeritas/Quantities.hh"
 #include "celeritas/Units.hh"
 #include "celeritas/em/params/WentzelOKVIParams.hh"
 #include "celeritas/em/params/WentzelVIMscParams.hh"
 #include "celeritas/em/xs/WentzelMacroXsCalculator.hh"
+#include "celeritas/io/ImportData.hh"
 #include "celeritas/mat/MaterialParams.hh"
 #include "celeritas/mat/MaterialTrackView.hh"
 #include "celeritas/mat/MaterialView.hh"
@@ -122,7 +128,7 @@ TEST_F(WentzelVIMscTest, TEST_IF_CELERITAS_DOUBLE(total_xs))
         {
             WentzelMacroXsCalculator calc_xs(
                 particle, material, data, wentzel, cutoff);
-            xs.push_back(to_inv_cm(calc_xs(std::cos(theta))));
+            xs.push_back(to_inv_cm(calc_xs(std::cos(theta)).total));
         }
     }
 
@@ -172,6 +178,69 @@ TEST_F(WentzelVIMscTest, TEST_IF_CELERITAS_DOUBLE(total_xs))
     };
     EXPECT_VEC_SOFT_EQ(expected_costheta_limit, costheta_limit);
     EXPECT_VEC_SOFT_EQ(expected_xs, xs);
+}
+
+TEST_F(WentzelVIMscTest, TEST_IF_CELERITAS_DOUBLE(transport_xs))
+{
+    // Geant4 builds the Wentzel VI tables (scaled by energy squared) from the
+    // transport cross section up to the maximum nuclear scattering angle, with
+    // a zero production cut so there is no scattering off electrons. Compare
+    // against the table at its grid points, using the imported Wentzel options
+    // rather than the test harness's.
+    auto wentzel_params = WentzelOKVIParams::from_import(
+        this->imported_data(), this->material(), this->particle());
+    ASSERT_TRUE(wentzel_params);
+    auto const& wentzel = wentzel_params->host_ref();
+    auto const& data = msc_params_->host_ref();
+    MaterialView material = this->material()->get(mat_id_);
+
+    for (PDGNumber pdg : {pdg::electron(), pdg::positron()})
+    {
+        SCOPED_TRACE(pdg.get());
+        auto const& models = this->imported_data().msc_models;
+        auto iter = std::find_if(models.begin(), models.end(), [&](auto& m) {
+            return m.model_class == ImportModelClass::wentzel_vi_uni
+                   && m.particle_pdg == pdg.get();
+        });
+        ASSERT_NE(models.end(), iter);
+        auto const& grid = iter->xs_table.grids.at(mat_id_.get());
+        double delta = (grid.x[Bound::hi] - grid.x[Bound::lo])
+                       / (grid.y.size() - 1);
+
+        std::vector<real_type> expected;
+        std::vector<real_type> actual;
+        for (auto i : range(grid.y.size()))
+        {
+            real_type energy = std::exp(grid.x[Bound::lo] + i * delta);
+            ParticleTrackView particle
+                = this->make_par_view(pdg, MevEnergy{energy});
+            WentzelMacroXsCalculator calc_xs(
+                particle, material, data, wentzel, MevEnergy{0});
+
+            // The transport cross section is nonzero only for angles below the
+            // maximum nuclear scattering angle
+            real_type cos_thetamax
+                = WentzelHelper(
+                      particle,
+                      material,
+                      material.element_record(ElementComponentId{0}).atomic_number(),
+                      wentzel,
+                      data.ids,
+                      MevEnergy{0})
+                      .cos_thetamax_nuclear();
+            if (1 - cos_thetamax < 1e-8)
+            {
+                // Can't resolve an angle just inside the maximum
+                continue;
+            }
+            real_type cos_thetamin = 1 - (1 - cos_thetamax) * (1 - 1e-6);
+
+            expected.push_back(grid.y[i] / ipow<2>(energy));
+            actual.push_back(calc_xs(cos_thetamin).transport);
+        }
+        EXPECT_LE(20, expected.size());
+        EXPECT_VEC_NEAR(expected, actual, 1e-5);
+    }
 }
 
 //---------------------------------------------------------------------------//
