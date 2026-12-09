@@ -324,7 +324,7 @@ ImportProcess GeantProcessImporter::operator()(
 
 //---------------------------------------------------------------------------//
 /*!
- * Store multiple scattering XS tables to the process data.
+ * Store multiple scattering XS tables for each supported MSC model.
  *
  * Whereas other EM processes combine the model tables into a single process
  * table, MSC keeps them independent.
@@ -335,14 +335,12 @@ ImportProcess GeantProcessImporter::operator()(
  * They're calculated in G4LossTableBuilder::BuildTableForModel which calls
  * G4VEmModel::Value.
  */
-std::vector<ImportMscModel> GeantProcessImporter::operator()(
-    G4ParticleDefinition const& particle, G4VMultipleScattering const& process)
+void GeantProcessImporter::operator()(G4ParticleDefinition const& particle,
+                                      G4VMultipleScattering const& process,
+                                      inp::MscPhysics* msc)
 {
-    std::vector<ImportMscModel> result;
-    int primary_pdg = particle.GetPDGEncoding();
-
-    GeantModelImporter convert_model(
-        materials_, PDGNumber{primary_pdg}, PDGNumber{});
+    CELER_EXPECT(msc);
+    PDGNumber const pdg{particle.GetPDGEncoding()};
 
 #if G4VERSION_NUMBER < 1100
     for (auto i : celeritas::range(4))
@@ -350,36 +348,54 @@ std::vector<ImportMscModel> GeantProcessImporter::operator()(
     for (auto i : celeritas::range(process.NumberOfModels()))
 #endif
     {
-        if (G4VEmModel* model = process.GetModelByIndex(i))
+        G4VEmModel* model = process.GetModelByIndex(i);
+        if (!model)
         {
-            CELER_LOG(debug) << "Loading MSC model '" << model->GetName()
-                             << "' for particle " << particle.GetParticleName()
-                             << " (" << particle.GetPDGEncoding() << ")";
-
-            ImportMscModel imm;
-            imm.particle_pdg = primary_pdg;
-            try
-            {
-                imm.model_class
-                    = geant_name_to_import_model_class(model->GetName());
-            }
-            catch (celeritas::RuntimeError const&)
-            {
-                CELER_LOG(warning) << "Encountered unknown MSC model '"
-                                   << model->GetName() << "'";
-                imm.model_class = ImportModelClass::other;
-            }
-            assign_table(model->GetCrossSectionTable(),
-                         {ImportUnits::mev, ImportUnits::mev_sq_per_len},
-                         ImportProcessClass::size_,
-                         &imm.xs_table,
-                         interpolation_);
-            result.push_back(std::move(imm));
+            continue;
         }
-    }
+        CELER_LOG(debug) << "Loading MSC model '" << model->GetName()
+                         << "' for particle " << particle.GetParticleName()
+                         << " (" << pdg.get() << ")";
 
-    CELER_ENSURE(all_are_assigned(result));
-    return result;
+        // Find the destination for this model's cross sections
+        inp::MscModel* dst = nullptr;
+        if (model->GetName() == to_geant_name(ImportModelClass::urban_msc))
+        {
+            dst = &msc->urban;
+        }
+        else if (model->GetName()
+                 == to_geant_name(ImportModelClass::wentzel_vi_uni))
+        {
+            dst = &msc->wentzel_vi;
+        }
+        else
+        {
+            CELER_LOG(warning) << "Ignoring unsupported MSC model '"
+                               << model->GetName() << "'";
+            continue;
+        }
+
+        auto [iter, inserted] = dst->xs.insert({pdg, {}});
+        if (!inserted)
+        {
+            // Possibly multiple physics lists or different models in
+            // different regions
+            CELER_LOG(warning)
+                << "Duplicate MSC model '" << model->GetName()
+                << "' for particle " << particle.GetParticleName()
+                << ": ignoring all but the first encountered model";
+            continue;
+        }
+
+        ImportPhysicsTable table;
+        assign_table(model->GetCrossSectionTable(),
+                     {ImportUnits::mev, ImportUnits::mev_sq_per_len},
+                     ImportProcessClass::size_,
+                     &table,
+                     interpolation_);
+        CELER_ASSERT(!table.grids.empty());
+        iter->second = std::move(table.grids);
+    }
 }
 
 //---------------------------------------------------------------------------//

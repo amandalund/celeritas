@@ -17,7 +17,10 @@ namespace celeritas
 //---------------------------------------------------------------------------//
 class ParticleParams;
 struct ImportData;
-struct ImportMscModel;
+namespace inp
+{
+struct MscModel;
+}
 
 //---------------------------------------------------------------------------//
 /*!
@@ -28,19 +31,13 @@ struct ImportMscModel;
 class WentzelVIMscParams final : public ParamsDataInterface<WentzelVIMscData>
 {
   public:
-    //!@{
-    //! \name Type aliases
-    using VecImportMscModel = std::vector<ImportMscModel>;
-    //!@}
-
-  public:
     // Construct if MSC process data is present, else return nullptr
     static std::shared_ptr<WentzelVIMscParams> from_import(
         ParticleParams const& particles, ImportData const& data);
 
-    // Construct from process data
+    // Construct from cross section data
     WentzelVIMscParams(ParticleParams const& particles,
-                       VecImportMscModel const& mdata);
+                       inp::MscModel const& model);
 
     //! Access Wentzel VI data on the host
     HostRef const& host_ref() const final { return data_.host_ref(); }

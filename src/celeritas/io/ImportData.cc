@@ -6,8 +6,6 @@
 //---------------------------------------------------------------------------//
 #include "ImportData.hh"
 
-#include <algorithm>
-
 #include "corecel/Assert.hh"
 #include "corecel/io/Logger.hh"
 #include "corecel/io/StreamUtils.hh"
@@ -68,18 +66,6 @@ bool has_model(ImportData const& data, ImportModelClass model_class)
         }
     }
     return false;
-}
-
-//---------------------------------------------------------------------------//
-/*!
- * Whether an imported MSC model of the given class is present.
- */
-bool has_msc_model(ImportData const& data, ImportModelClass model_class)
-{
-    return std::any_of(
-        data.msc_models.begin(),
-        data.msc_models.end(),
-        [&](ImportMscModel const& m) { return m.model_class == model_class; });
 }
 
 //---------------------------------------------------------------------------//

@@ -704,7 +704,6 @@ auto import_processes(GeantImporter::DataSelection selected,
     auto const& materials = imported.phys_materials;
 
     auto& processes = imported.processes;
-    auto& msc_models = imported.msc_models;
 
     static celeritas::TypeDemangler<G4VProcess> const demangle_process;
     detail::GeantProcessImporter legacy_import_process(
@@ -762,10 +761,8 @@ auto import_processes(GeantImporter::DataSelection selected,
                  = dynamic_cast<G4VMultipleScattering const*>(&process))
         {
             // Unpack MSC process into multiple MSC models
-            auto new_msc_models = legacy_import_process(particle, *msc_process);
-            msc_models.insert(msc_models.end(),
-                              std::make_move_iterator(new_msc_models.begin()),
-                              std::make_move_iterator(new_msc_models.end()));
+            legacy_import_process(
+                particle, *msc_process, &imported.msc_physics);
         }
         else if (!loaded_particle)
         {
@@ -803,7 +800,10 @@ auto import_processes(GeantImporter::DataSelection selected,
     }
 
     CELER_LOG(debug) << "Loaded " << processes.size() << " EM processes";
-    CELER_LOG(debug) << "Loaded " << msc_models.size() << " MSC models";
+    CELER_LOG(debug)
+        << "Loaded MSC data for " << imported.msc_physics.urban.xs.size()
+        << " particles with Urban and "
+        << imported.msc_physics.wentzel_vi.xs.size() << " with Wentzel VI";
 }
 
 //---------------------------------------------------------------------------//

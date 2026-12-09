@@ -49,7 +49,7 @@ class ImportDataTrimmer
     void operator()(ImportGeoMaterial& data);
     void operator()(ImportModel& data);
     void operator()(ImportModelMaterial& data);
-    void operator()(ImportMscModel& data);
+    void operator()(inp::MscModel& data);
     void operator()(ImportLivermorePE& data);
     void operator()(ImportLivermoreSubshell& data);
     void operator()(ImportAtomicRelaxation& data);

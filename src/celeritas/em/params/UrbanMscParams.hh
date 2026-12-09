@@ -19,7 +19,10 @@ class ParticleParams;
 class MaterialParams;
 class MaterialView;
 struct ImportData;
-struct ImportMscModel;
+namespace inp
+{
+struct MscModel;
+}
 
 //---------------------------------------------------------------------------//
 /*!
@@ -30,22 +33,16 @@ struct ImportMscModel;
 class UrbanMscParams final : public ParamsDataInterface<UrbanMscData>
 {
   public:
-    //!@{
-    //! \name Type aliases
-    using VecImportMscModel = std::vector<ImportMscModel>;
-    //!@}
-
-  public:
     // Construct if MSC process data is present, else return nullptr
     static std::shared_ptr<UrbanMscParams> from_import(
         ParticleParams const& particles,
         MaterialParams const& materials,
         ImportData const& data);
 
-    // Construct from process data
+    // Construct from cross section data
     UrbanMscParams(ParticleParams const& particles,
                    MaterialParams const& materials,
-                   VecImportMscModel const& mdata);
+                   inp::MscModel const& model);
 
     // TODO: possible "applicability" interface used for constructing
     // along-step kernels?

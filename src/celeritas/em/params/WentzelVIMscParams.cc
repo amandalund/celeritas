@@ -23,12 +23,13 @@ namespace celeritas
 std::shared_ptr<WentzelVIMscParams> WentzelVIMscParams::from_import(
     ParticleParams const& particles, ImportData const& data)
 {
-    if (!has_msc_model(data, ImportModelClass::wentzel_vi_uni))
+    if (!data.msc_physics.wentzel_vi)
     {
         // No WentzelVI MSC present
         return nullptr;
     }
-    return std::make_shared<WentzelVIMscParams>(particles, data.msc_models);
+    return std::make_shared<WentzelVIMscParams>(particles,
+                                                data.msc_physics.wentzel_vi);
 }
 
 //---------------------------------------------------------------------------//
@@ -36,14 +37,14 @@ std::shared_ptr<WentzelVIMscParams> WentzelVIMscParams::from_import(
  * Construct from cross section data and material properties.
  */
 WentzelVIMscParams::WentzelVIMscParams(ParticleParams const& particles,
-                                       VecImportMscModel const& mdata_vec)
+                                       inp::MscModel const& model)
 {
     using units::MevEnergy;
 
     HostVal<WentzelVIMscData> host_data;
 
     detail::MscParamsHelper helper(
-        particles, mdata_vec, ImportModelClass::wentzel_vi_uni);
+        particles, model, ImportModelClass::wentzel_vi_uni);
     helper.build_ids(&host_data.ids, &host_data.pid_to_xs);
     helper.build_xs(&host_data.xs, &host_data.reals);
     host_data.num_particles = helper.particle_ids().size();

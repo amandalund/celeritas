@@ -12,6 +12,7 @@
 #include "celeritas/inp/DecayPhysics.hh"
 #include "celeritas/inp/EmPhysicsOptions.hh"
 #include "celeritas/inp/LoopingOptions.hh"
+#include "celeritas/inp/MscPhysics.hh"
 #include "celeritas/inp/Particle.hh"
 #include "celeritas/inp/Physics.hh"
 #include "celeritas/inp/PhysicsModel.hh"
@@ -82,7 +83,6 @@ struct ImportData
     //! \name Physics data
     std::vector<inp::Particle> particles;
     std::vector<ImportProcess> processes;
-    std::vector<ImportMscModel> msc_models;
     //!@}
 
     //!@{
@@ -113,6 +113,7 @@ struct ImportData
     // Physics groups
     inp::OpticalPhysics optical_physics;  //! DISABLE ROOT
     inp::DecayPhysics decay_physics;
+    inp::MscPhysics msc_physics;
 
     // Muon-catalyzed fusion
     inp::MucfPhysics mucf_physics;
@@ -128,9 +129,6 @@ void convert_to_native(ImportData* data);
 
 // Whether an imported model of the given class is present
 bool has_model(ImportData const&, ImportModelClass);
-
-// Whether an imported MSC model of the given class is present
-bool has_msc_model(ImportData const&, ImportModelClass);
 
 //---------------------------------------------------------------------------//
 }  // namespace celeritas

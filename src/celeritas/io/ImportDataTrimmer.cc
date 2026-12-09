@@ -83,10 +83,10 @@ void ImportDataTrimmer::operator()(ImportData& data)
         // Reduce the number of physics processes
         (*this)(data.particles);
         (*this)(data.processes);
-        (*this)(data.msc_models);
 
         this->for_each(data.processes);
-        this->for_each(data.msc_models);
+        (*this)(data.msc_physics.urban);
+        (*this)(data.msc_physics.wentzel_vi);
         this->for_each(data.seltzer_berger.atomic_xs);
         this->for_each(data.livermore_photo.atomic_xs);
         this->for_each(data.atomic_relaxation.atomic_xs);
@@ -146,9 +146,17 @@ void ImportDataTrimmer::operator()(ImportModel& data)
 }
 
 //---------------------------------------------------------------------------//
-void ImportDataTrimmer::operator()(ImportMscModel& data)
+void ImportDataTrimmer::operator()(inp::MscModel& data)
 {
-    (*this)(data.xs_table);
+    // Keep all particles, since MSC requires electrons and positrons
+    for (auto& pdg_grids : data.xs)
+    {
+        if (options_.materials)
+        {
+            (*this)(pdg_grids.second);
+        }
+        this->for_each(pdg_grids.second);
+    }
 }
 
 //---------------------------------------------------------------------------//

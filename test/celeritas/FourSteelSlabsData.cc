@@ -1149,12 +1149,10 @@ ImportProcess mu_minus_mu_brems()
 //---------------------------------------------------------------------------//
 // MSC MODELS
 //---------------------------------------------------------------------------//
-ImportMscModel msc_0()
+std::vector<inp::UniformGrid> msc_0()
 {
-    ImportMscModel m;
-    m.particle_pdg = -11;
-    m.model_class = ImportModelClass::urban_msc;
-    m.xs_table = table(ImportUnits::mev, ImportUnits::mev_sq_per_len, {
+    // Urban MSC for PDG -11 [log MeV -> MeV^2 / cm]
+    return {
         ugrid(-9.210340371976182, 4.605170185988092, {
             3.649531436146467e-27, 4.205680961919787e-27,
             4.853357032599375e-27, 5.517779540317919e-27,
@@ -1193,16 +1191,13 @@ ImportMscModel msc_0()
             69.87451616932734, 76.8807571072142, 83.7035006574751,
             111.18746808238103, 118.23169774956087, 122.52980658764386,
             125.18065124954805, 126.84113802912358, 127.90013515487418,
-            128.58803359467237})});
-    return m;
+            128.58803359467237})};
 }
 
-ImportMscModel msc_1()
+std::vector<inp::UniformGrid> msc_1()
 {
-    ImportMscModel m;
-    m.particle_pdg = -11;
-    m.model_class = ImportModelClass::wentzel_vi_uni;
-    m.xs_table = table(ImportUnits::mev, ImportUnits::mev_sq_per_len, {
+    // Wentzel VI MSC for PDG -11 [log MeV -> MeV^2 / cm]
+    return {
         ugrid(4.605170185988092, 18.420680743952367, {
             1.5060677760306976e-25, 1.5459261858974763e-25,
             1.5676290034267347e-25, 1.5795848414079833e-25,
@@ -1241,16 +1236,13 @@ ImportMscModel msc_1()
             116.58823453200795, 116.58822829004869, 116.58822095724268,
             116.58829120019792, 116.58826261319473, 116.58805615514922,
             116.58791950071824, 116.58879064111126, 116.5894408624741,
-            116.59035766356119})});
-    return m;
+            116.59035766356119})};
 }
 
-ImportMscModel msc_2()
+std::vector<inp::UniformGrid> msc_2()
 {
-    ImportMscModel m;
-    m.particle_pdg = 11;
-    m.model_class = ImportModelClass::urban_msc;
-    m.xs_table = table(ImportUnits::mev, ImportUnits::mev_sq_per_len, {
+    // Urban MSC for PDG 11 [log MeV -> MeV^2 / cm]
+    return {
         ugrid(-9.210340371976182, 4.605170185988092, {
             6.40842126462202e-27, 7.080470472633527e-27, 7.6966016076391e-27,
             8.282179610496828e-27, 8.78940092399004e-27,
@@ -1288,16 +1280,13 @@ ImportMscModel msc_2()
             77.35712169266125, 84.78016864897415, 91.89998772274043,
             111.18746808238103, 118.23169774956087, 122.52980658764386,
             125.18065124954805, 126.84113802912358, 127.90013515487418,
-            128.58803359467237})});
-    return m;
+            128.58803359467237})};
 }
 
-ImportMscModel msc_3()
+std::vector<inp::UniformGrid> msc_3()
 {
-    ImportMscModel m;
-    m.particle_pdg = 11;
-    m.model_class = ImportModelClass::wentzel_vi_uni;
-    m.xs_table = table(ImportUnits::mev, ImportUnits::mev_sq_per_len, {
+    // Wentzel VI MSC for PDG 11 [log MeV -> MeV^2 / cm]
+    return {
         ugrid(4.605170185988092, 18.420680743952367, {
             1.5060677760306976e-25, 1.5459261858974763e-25,
             1.5676290034267347e-25, 1.5795848414079833e-25,
@@ -1336,8 +1325,7 @@ ImportMscModel msc_3()
             116.58823453200795, 116.58822829004869, 116.58822095724268,
             116.58829120019792, 116.58826261319473, 116.58805615514922,
             116.58791950071824, 116.58879064111126, 116.5894408624741,
-            116.59035766356119})});
-    return m;
+            116.59035766356119})};
 }
 //---------------------------------------------------------------------------//
 //---------------------------------------------------------------------------//
@@ -1758,7 +1746,10 @@ ImportData four_steel_slabs_import_data()
                       mu_minus_mu_pair_prod(),
                       mu_minus_mu_ioni(),
                       mu_minus_mu_brems()};
-    data.msc_models = {msc_0(), msc_1(), msc_2(), msc_3()};
+    data.msc_physics.urban.xs
+        = {{PDGNumber{-11}, msc_0()}, {PDGNumber{11}, msc_2()}};
+    data.msc_physics.wentzel_vi.xs
+        = {{PDGNumber{-11}, msc_1()}, {PDGNumber{11}, msc_3()}};
     data.em_options = em_options();
     data.looping = looping();
     data.mu_production = mu_pair_production_model();

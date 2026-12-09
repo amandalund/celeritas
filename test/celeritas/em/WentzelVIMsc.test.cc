@@ -184,18 +184,12 @@ TEST_F(WentzelVIMscTest, TEST_IF_CELERITAS_DOUBLE(total_xs))
 TEST_F(WentzelVIMscTest, particle_energy_limits)
 {
     // Raise the positron lower energy limit to 1 GeV
-    auto models = this->imported_data().msc_models;
-    for (auto& m : models)
+    auto model = this->imported_data().msc_physics.wentzel_vi;
+    for (auto& grid : model.xs.at(pdg::positron()))
     {
-        if (m.particle_pdg == pdg::positron().get())
-        {
-            for (auto& grid : m.xs_table.grids)
-            {
-                grid.x[Bound::lo] = std::log(1e3);
-            }
-        }
+        grid.x[Bound::lo] = std::log(1e3);
     }
-    WentzelVIMscParams params(*this->particle(), models);
+    WentzelVIMscParams params(*this->particle(), model);
     auto const& data = params.host_ref();
 
     std::vector<real_type> limits;

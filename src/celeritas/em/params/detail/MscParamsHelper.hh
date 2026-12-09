@@ -12,6 +12,7 @@
 #include "corecel/data/Collection.hh"
 #include "celeritas/Quantities.hh"
 #include "celeritas/em/data/CommonCoulombData.hh"
+#include "celeritas/inp/MscPhysics.hh"
 #include "celeritas/io/ImportModel.hh"
 
 namespace celeritas
@@ -31,7 +32,7 @@ class MscParamsHelper
   public:
     //!@{
     //! \name Type aliases
-    using VecImportMscModel = std::vector<ImportMscModel>;
+    using VecGrid = std::vector<inp::UniformGrid>;
     using IndexValues
         = Collection<MscParticleId, Ownership::value, MemSpace::host, ParticleId>;
     using XsValues
@@ -42,7 +43,7 @@ class MscParamsHelper
     //!@}
 
     MscParamsHelper(
-        ParticleParams const&, VecImportMscModel const&, ImportModelClass);
+        ParticleParams const&, inp::MscModel const&, ImportModelClass);
 
     void build_ids(CoulombIds*, IndexValues*) const;
     void build_xs(XsValues*, Values*) const;
@@ -56,7 +57,7 @@ class MscParamsHelper
     ImportModelClass model_class_;
     std::vector<MscParticleId> pid_to_xs_;
     std::vector<ParticleId> par_ids_;
-    std::vector<ImportPhysicsTable const*> xs_tables_;
+    std::vector<VecGrid const*> xs_tables_;
 };
 
 //---------------------------------------------------------------------------//

@@ -111,28 +111,6 @@ struct ImportModel
 };
 
 //---------------------------------------------------------------------------//
-/*!
- * Store imported data for multiple scattering.
- */
-struct ImportMscModel
-{
-    //!@{
-    //! \name Type aliases
-    using PdgInt = int;
-    //!@}
-
-    PdgInt particle_pdg{0};
-    ImportModelClass model_class{ImportModelClass::size_};
-    ImportPhysicsTable xs_table;
-
-    explicit operator bool() const
-    {
-        return particle_pdg != 0 && model_class != ImportModelClass::size_
-               && xs_table;
-    }
-};
-
-//---------------------------------------------------------------------------//
 // FREE FUNCTIONS
 //---------------------------------------------------------------------------//
 

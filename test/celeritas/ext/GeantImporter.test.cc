@@ -155,18 +155,20 @@ class GeantImporterTest : public GeantTestBase
         return *result;
     }
 
-    ImportMscModel const& find_msc_model(PDGNumber pdg,
-                                         ImportModelClass imc) const
+    std::vector<inp::UniformGrid> const& find_msc_xs(
+        PDGNumber pdg, ImportModelClass imc) const
     {
-        auto const& models = this->imported_data().msc_models;
-        auto result = std::find_if(
-            models.begin(), models.end(), [pdg, imc](ImportMscModel const& m) {
-                return PDGNumber{m.particle_pdg} == pdg && m.model_class == imc;
-            });
-        CELER_VALIDATE(result != models.end(),
+        auto const& msc = this->imported_data().msc_physics;
+        CELER_VALIDATE(imc == ImportModelClass::urban_msc
+                           || imc == ImportModelClass::wentzel_vi_uni,
+                       << "invalid MSC model " << to_cstring(imc));
+        auto const& xs
+            = (imc == ImportModelClass::urban_msc ? msc.urban : msc.wentzel_vi).xs;
+        auto result = xs.find(pdg);
+        CELER_VALIDATE(result != xs.end(),
                        << "missing model " << to_cstring(imc)
                        << " for particle PDG=" << pdg.get());
-        return *result;
+        return result->second;
     }
 
     real_type comparison_tolerance() const
@@ -209,9 +211,13 @@ auto GeantImporterTest::summarize(ImportData const& data) const -> ImportSummary
             mclass.insert(m.model_class);
         }
     }
-    for (auto const& m : data.msc_models)
+    if (data.msc_physics.urban)
     {
-        mclass.insert(m.model_class);
+        mclass.insert(ImportModelClass::urban_msc);
+    }
+    if (data.msc_physics.wentzel_vi)
+    {
+        mclass.insert(ImportModelClass::wentzel_vi_uni);
     }
     s.processes = to_vec_string(pclass.begin(), pclass.end());
     s.models = to_vec_string(mclass.begin(), mclass.end());
@@ -1650,31 +1656,31 @@ TEST_F(OneSteelSphere, physics)
     }
     {
         // Check Urban MSC bounds
-        ImportMscModel const& msc = this->find_msc_model(
-            celeritas::pdg::electron(), ImportModelClass::urban_msc);
-        EXPECT_TRUE(msc);
-        for (auto const& pv : msc.xs_table.grids)
+        auto const& msc = this->find_msc_xs(celeritas::pdg::electron(),
+                                            ImportModelClass::urban_msc);
+        ASSERT_FALSE(msc.empty());
+        for (auto const& pv : msc)
         {
             ASSERT_TRUE(pv);
             EXPECT_SOFT_EQ(1e-4, std::exp(pv.x[Bound::lo]));
             EXPECT_SOFT_EQ(1e2, std::exp(pv.x[Bound::hi]));
         }
-        auto const& steel = msc.xs_table.grids.back();
+        auto const& steel = msc.back();
         EXPECT_SOFT_NEAR(0.23785296407525, to_inv_cm(steel.y.front()), tol);
         EXPECT_SOFT_NEAR(128.58803359467, to_inv_cm(steel.y.back()), tol);
     }
     {
         // Check Wentzel VI MSC bounds
-        ImportMscModel const& msc = this->find_msc_model(
-            celeritas::pdg::electron(), ImportModelClass::wentzel_vi_uni);
-        EXPECT_TRUE(msc);
-        for (auto const& pv : msc.xs_table.grids)
+        auto const& msc = this->find_msc_xs(celeritas::pdg::electron(),
+                                            ImportModelClass::wentzel_vi_uni);
+        ASSERT_FALSE(msc.empty());
+        for (auto const& pv : msc)
         {
             ASSERT_TRUE(pv);
             EXPECT_SOFT_EQ(1e2, std::exp(pv.x[Bound::lo]));
             EXPECT_SOFT_EQ(1e8, std::exp(pv.x[Bound::hi]));
         }
-        auto const& steel = msc.xs_table.grids.back();
+        auto const& steel = msc.back();
         EXPECT_SOFT_NEAR(114.93265072267, to_inv_cm(steel.y.front()), tol);
         EXPECT_SOFT_NEAR(116.59035766356, to_inv_cm(steel.y.back()), tol);
     }
@@ -1707,10 +1713,10 @@ TEST_F(OneSteelSphereGG, physics)
 
     {
         // Check Urban MSC bounds
-        ImportMscModel const& msc = this->find_msc_model(
-            celeritas::pdg::electron(), ImportModelClass::urban_msc);
-        EXPECT_TRUE(msc);
-        for (auto const& pv : msc.xs_table.grids)
+        auto const& msc = this->find_msc_xs(celeritas::pdg::electron(),
+                                            ImportModelClass::urban_msc);
+        ASSERT_FALSE(msc.empty());
+        for (auto const& pv : msc)
         {
             EXPECT_SOFT_EQ(1e-4, std::exp(pv.x[Bound::lo]));
             EXPECT_SOFT_EQ(1e8, std::exp(pv.x[Bound::hi]));

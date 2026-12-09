@@ -12,6 +12,7 @@
 
 #include "corecel/cont/Array.hh"
 #include "corecel/inp/Grid.hh"
+#include "celeritas/inp/MscPhysics.hh"
 #include "celeritas/io/ImportElement.hh"
 #include "celeritas/io/ImportMaterial.hh"
 #include "celeritas/io/ImportModel.hh"
@@ -85,9 +86,9 @@ class GeantProcessImporter
                              G4VEnergyLossProcess const& process);
     ImportProcess operator()(G4ParticleDefinition const& particle,
                              G4HadronicProcess const& process);
-    std::vector<ImportMscModel> operator()(
-        G4ParticleDefinition const& particle,
-        G4VMultipleScattering const& process);
+    void operator()(G4ParticleDefinition const& particle,
+                    G4VMultipleScattering const& process,
+                    inp::MscPhysics* msc);
 
   private:
     // Store material and element information for the element selector tables

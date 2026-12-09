@@ -15,7 +15,6 @@ struct ImportElement;
 struct ImportPhysMaterial;
 struct ImportModel;
 struct ImportModelMaterial;
-struct ImportMscModel;
 struct ImportOpticalMaterial;
 struct ImportPhysicsTable;
 struct ImportProcess;
@@ -24,6 +23,7 @@ struct ImportGeoMaterial;
 namespace inp
 {
 struct EmPhysicsOptions;
+struct MscPhysics;
 struct Particle;
 }  // namespace inp
 
@@ -49,7 +49,7 @@ class ImportDataConverter
     void operator()(ImportOpticalMaterial* data);
     void operator()(ImportModel* data);
     void operator()(ImportModelMaterial* data);
-    void operator()(ImportMscModel* data);
+    void operator()(inp::MscPhysics* data);
     void operator()(inp::Particle* data);
     void operator()(ImportPhysicsTable* data);
     void operator()(ImportProcess* data);

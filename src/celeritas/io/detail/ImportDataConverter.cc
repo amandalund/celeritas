@@ -57,12 +57,8 @@ void ImportDataConverter::operator()(ImportData* data)
         (*this)(&p);
     }
 
-    for (auto& m : data->msc_models)
-    {
-        (*this)(&m);
-    }
-
     (*this)(&data->em_options);
+    (*this)(&data->msc_physics);
 
     // NOTE: optical data is not currently stored into ROOT so no
     // conversion needs to be done
@@ -138,11 +134,24 @@ void ImportDataConverter::operator()(ImportModel* data)
 }
 
 //---------------------------------------------------------------------------//
-void ImportDataConverter::operator()(ImportMscModel* data)
+void ImportDataConverter::operator()(inp::MscPhysics* data)
 {
     CELER_EXPECT(data);
 
-    (*this)(&data->xs_table);
+    // Scaled cross sections are MeV^2 / len
+    for (inp::MscModel* model : {&data->urban, &data->wentzel_vi})
+    {
+        for (auto& pdg_grids : model->xs)
+        {
+            for (auto& grid : pdg_grids.second)
+            {
+                for (auto& yval : grid.y)
+                {
+                    yval /= len_;
+                }
+            }
+        }
+    }
 }
 
 //---------------------------------------------------------------------------//

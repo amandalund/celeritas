@@ -83,8 +83,7 @@ enum class ImportProcessClass
  * loss for the given particle, while the \c dedx tables for the remaining
  * processes are the per-process energy loss.
  *
- * \todo remove \c secondary_pdg , rename \c particle_pdg to just \c pdg, also
- * in \c ImportMscModel
+ * \todo remove \c secondary_pdg , rename \c particle_pdg to just \c pdg
  */
 struct ImportProcess
 {

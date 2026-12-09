@@ -9,7 +9,6 @@
 #include "corecel/Assert.hh"
 #include "corecel/cont/Range.hh"
 #include "corecel/data/CollectionBuilder.hh"
-#include "corecel/io/Logger.hh"
 #include "corecel/io/StreamUtils.hh"
 #include "celeritas/grid/UniformGridInserter.hh"
 #include "celeritas/io/ImportModel.hh"
@@ -25,45 +24,23 @@ namespace detail
  * Construct from cross section data and particle and material properties.
  */
 MscParamsHelper::MscParamsHelper(ParticleParams const& particles,
-                                 VecImportMscModel const& mdata,
+                                 inp::MscModel const& model,
                                  ImportModelClass model_class)
     : particles_(particles)
     , model_class_(model_class)
     , pid_to_xs_(particles_.size())
 {
-    // Filter MSC data by model and particle type
-    for (ImportMscModel const& imm : mdata)
+    for (auto const& [pdg, grids] : model.xs)
     {
-        // Filter out other MSC models
-        if (imm.model_class != model_class_)
-            continue;
-
         // Filter out unused particles
-        PDGNumber pdg{imm.particle_pdg};
-        ParticleId pid = pdg ? particles_.find(pdg) : ParticleId{};
+        ParticleId pid = particles_.find(pdg);
         if (!pid)
             continue;
 
-        if (!pid_to_xs_[pid.get()])
-        {
-            // Save mapping of particle ID to index in cross section table
-            pid_to_xs_[pid.get()] = MscParticleId(xs_tables_.size());
-        }
-        else
-        {
-            // Warn: possibly multiple physics lists or different models in
-            // different regions
-            CELER_LOG(warning)
-                << "duplicate " << imm.model_class
-                << " physics data for particle " << particles_.id_to_label(pid)
-                << ": ignoring all but the first encountered model";
-        }
-
-        // Save particle ID and scaled cross section table
+        // Save mapping of particle ID to index in cross section table
+        pid_to_xs_[pid.get()] = MscParticleId(xs_tables_.size());
         par_ids_.push_back(pid);
-        CELER_ASSERT(imm.xs_table.x_units == ImportUnits::mev);
-        CELER_ASSERT(imm.xs_table.y_units == ImportUnits::mev_sq_per_len);
-        xs_tables_.push_back(&imm.xs_table);
+        xs_tables_.push_back(&grids);
     }
     CELER_VALIDATE(!xs_tables_.empty(),
                    << "missing physics data for " << model_class);
@@ -91,7 +68,7 @@ void MscParamsHelper::build_xs(XsValues* scaled_xs, Values* reals) const
 {
     // Scaled cross section builder
     CollectionBuilder xs(scaled_xs);
-    size_type num_materials = xs_tables_[0]->grids.size();
+    size_type num_materials = xs_tables_[0]->size();
     xs.reserve(par_ids_.size() * num_materials);
 
     // TODO: simplify when refactoring GridInserter, etc
@@ -103,10 +80,10 @@ void MscParamsHelper::build_xs(XsValues* scaled_xs, Values* reals) const
         for (size_type par_idx : range(par_ids_.size()))
         {
             CELER_ASSERT(pid_to_xs_[par_ids_[par_idx].get()].get() == par_idx);
-            CELER_ASSERT(mat_idx < xs_tables_[par_idx]->grids.size());
+            CELER_ASSERT(mat_idx < xs_tables_[par_idx]->size());
 
             // Get the cross section data for this particle and material
-            auto const& grid = xs_tables_[par_idx]->grids[mat_idx];
+            auto const& grid = (*xs_tables_[par_idx])[mat_idx];
             CELER_ASSERT(grid && std::exp(grid.x[Bound::lo]) > 0);
 
             auto grid_id = insert(grid);
@@ -133,8 +110,7 @@ void MscParamsHelper::build_energy_limits(EnergyLimitValues& limits) const
     for (size_type par_idx : range(par_ids_.size()))
     {
         // One cross section grid per material for this particle
-        std::vector<inp::UniformGrid> const& mat_grids
-            = xs_tables_[par_idx]->grids;
+        VecGrid const& mat_grids = *xs_tables_[par_idx];
         CELER_ASSERT(!mat_grids.empty());
 
         // Bounds are log(MeV); use the first material as the reference

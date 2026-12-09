@@ -41,13 +41,13 @@ std::shared_ptr<UrbanMscParams> UrbanMscParams::from_import(
     MaterialParams const& materials,
     ImportData const& data)
 {
-    if (!has_msc_model(data, ImportModelClass::urban_msc))
+    if (!data.msc_physics.urban)
     {
         // No Urban MSC present
         return nullptr;
     }
     return std::make_shared<UrbanMscParams>(
-        particles, materials, data.msc_models);
+        particles, materials, data.msc_physics.urban);
 }
 
 //---------------------------------------------------------------------------//
@@ -56,7 +56,7 @@ std::shared_ptr<UrbanMscParams> UrbanMscParams::from_import(
  */
 UrbanMscParams::UrbanMscParams(ParticleParams const& particles,
                                MaterialParams const& materials,
-                               VecImportMscModel const& mdata_vec)
+                               inp::MscModel const& model)
 {
     using units::MevEnergy;
     using UPMT = UrbanParMatType;
@@ -64,7 +64,7 @@ UrbanMscParams::UrbanMscParams(ParticleParams const& particles,
     HostVal<UrbanMscData> host_data;
 
     detail::MscParamsHelper helper(
-        particles, mdata_vec, ImportModelClass::urban_msc);
+        particles, model, ImportModelClass::urban_msc);
     helper.build_ids(&host_data.ids, &host_data.pid_to_xs);
     helper.build_xs(&host_data.xs, &host_data.reals);
 

@@ -10,6 +10,7 @@
 
 #include "celeritas/UnitTypes.hh"
 #include "celeritas/io/ImportUnits.hh"
+#include "celeritas/phys/PDGNumber.hh"
 
 #include "celeritas_test.hh"
 
@@ -46,6 +47,9 @@ TEST(ImportDataTest, convert_to_native)
     data.em_options.eloss.heavy.min_range = 2;
     data.em_options.msc.lambda_limit = 3;
 
+    data.msc_physics.urban.xs[pdg::electron()] = {grid};
+    data.msc_physics.wentzel_vi.xs[pdg::positron()] = {grid};
+
     convert_to_native(&data);
     EXPECT_EQ(units::NativeTraits::label(), data.units);
 
@@ -69,6 +73,20 @@ TEST(ImportDataTest, convert_to_native)
     EXPECT_SOFT_EQ(1 * len, em.eloss.light.min_range);
     EXPECT_SOFT_EQ(2 * len, em.eloss.heavy.min_range);
     EXPECT_SOFT_EQ(3 * len, em.msc.lambda_limit);
+
+    // MSC cross sections are MeV^2 / len
+    double const mev_sq_per_len
+        = native_value_from(usys, ImportUnits::mev_sq_per_len);
+    for (auto const* model :
+         {&data.msc_physics.urban, &data.msc_physics.wentzel_vi})
+    {
+        ASSERT_EQ(1, model->xs.size());
+        auto const& msc_grids = model->xs.begin()->second;
+        ASSERT_EQ(1, msc_grids.size());
+        EXPECT_EQ(grid.x[Bound::lo], msc_grids[0].x[Bound::lo]);
+        EXPECT_SOFT_EQ(1 * mev_sq_per_len, msc_grids[0].y[0]);
+        EXPECT_SOFT_EQ(2 * mev_sq_per_len, msc_grids[0].y[1]);
+    }
 }
 
 //---------------------------------------------------------------------------//

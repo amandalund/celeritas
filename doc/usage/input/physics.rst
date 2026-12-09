@@ -97,6 +97,8 @@ Models
 .. celerstruct:: inp::BetheHeitlerProductionModel
 .. celerstruct:: inp::MuPairProductionModel
 .. celerstruct:: inp::LivermorePhotoModel
+.. celerstruct:: inp::MscPhysics
+.. celerstruct:: inp::MscModel
 
 
 .. _inp_grid:

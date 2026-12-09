@@ -31,7 +31,7 @@ std::shared_ptr<WentzelOKVIParams> WentzelOKVIParams::from_import(
 {
     CELER_EXPECT(materials);
 
-    bool wentzel = has_msc_model(data, ImportModelClass::wentzel_vi_uni);
+    bool wentzel = static_cast<bool>(data.msc_physics.wentzel_vi);
     bool coulomb = has_model(data, ImportModelClass::e_coulomb_scattering);
     if (!(wentzel || coulomb))
     {

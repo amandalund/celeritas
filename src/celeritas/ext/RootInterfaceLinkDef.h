@@ -22,7 +22,6 @@
 #pragma link C++ class celeritas::ImportModel+;
 #pragma link C++ class celeritas::ImportModelMaterial+;
 #pragma link C++ class celeritas::ImportModelMaterial::EnergyBound+;
-#pragma link C++ class celeritas::ImportMscModel+;
 #pragma link C++ class celeritas::ImportOpticalMaterial+;
 #pragma link C++ class celeritas::ImportOpticalProperty+;
 #pragma link C++ class celeritas::ImportPhysicsTable+;
@@ -42,8 +41,10 @@
 #pragma link C++ class celeritas::inp::Interpolation+;
 #pragma link C++ class celeritas::inp::LoopingOptions+;
 #pragma link C++ class celeritas::inp::LoopingThreshold+;
+#pragma link C++ class celeritas::inp::MscModel+;
 #pragma link C++ class celeritas::inp::MscOptions+;
 #pragma link C++ class celeritas::inp::MscParticleOptions+;
+#pragma link C++ class celeritas::inp::MscPhysics+;
 #pragma link C++ class celeritas::inp::MucfAtomTransferRate+;
 #pragma link C++ class celeritas::inp::MucfAtomSpinFlipRate+;
 #pragma link C++ class celeritas::inp::MucfCycleRate+;
@@ -89,6 +90,7 @@
 #pragma link C++ class celeritas::PDGNumber+;
 #pragma link C++ class std::set<celeritas::PDGNumber>+;
 #pragma link C++ class std::map<celeritas::PDGNumber, celeritas::inp::LoopingThreshold>+;
+#pragma link C++ class std::map<celeritas::PDGNumber, std::vector<celeritas::inp::UniformGrid>>+;
 
 // clang-format on
 
